@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Evaluación Docente — UTVT</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --success: #10b981;
+    --error: #ef4444;
+    --warning: #f59e0b;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --font-mono: 'Space Mono', monospace;
+    --font-sans: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    overflow-y: auto;
+  }
+
+  .logo {
+    padding: 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .logo-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .nav-section {
+    padding: 16px 12px 8px;
+  }
+
+  .nav-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    padding: 0 8px;
+    margin-bottom: 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .nav-item.active {
+    background: rgba(0,212,255,0.08);
+    color: var(--accent);
+    border-color: rgba(0,212,255,0.2);
+  }
+
+  .nav-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .status-bar {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .base-url-input {
+    margin-top: 10px;
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    outline: none;
+  }
+
+  .base-url-input:focus { border-color: var(--accent); }
+
+  /* MAIN */
+  .main {
+    margin-left: 260px;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  .topbar {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,14,26,0.8);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .page-title {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  .page-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .content {
+    padding: 32px;
+    display: none;
+  }
+
+  .content.active { display: block; }
+
+  /* SECTION HEADER */
+  .section-header {
+    margin-bottom: 28px;
+  }
+
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .section-badge {
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+  }
+
+  /* ENDPOINT CARD */
+  .endpoint-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .endpoint-card:hover { border-color: rgba(0,212,255,0.2); }
+
+  .endpoint-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .method-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    min-width: 68px;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  .method-GET    { background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+  .method-POST   { background: rgba(0,212,255,0.12); color: #00d4ff; border: 1px solid rgba(0,212,255,0.25); }
+  .method-PUT    { background: rgba(245,158,11,0.12); color: #f59e0b; border: 1px solid rgba(245,158,11,0.25); }
+  .method-DELETE { background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.25); }
+  .method-PATCH  { background: rgba(124,58,237,0.12); color: #a78bfa; border: 1px solid rgba(124,58,237,0.25); }
+
+  .endpoint-path {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .endpoint-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .chevron {
+    color: var(--text-muted);
+    font-size: 12px;
+    transition: transform 0.2s;
+  }
+
+  .endpoint-card.open .chevron { transform: rotate(180deg); }
+
+  .endpoint-body {
+    display: none;
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .endpoint-card.open .endpoint-body { display: block; }
+
+  /* FORM ELEMENTS */
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+  }
+
+  .form-group textarea {
+    resize: vertical;
+    min-height: 100px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .form-group select option { background: var(--surface2); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0e1a;
+  }
+
+  .btn-primary:hover {
+    background: #33ddff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,212,255,0.3);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-danger {
+    background: rgba(239,68,68,0.15);
+    color: #ef4444;
+    border: 1px solid rgba(239,68,68,0.3);
+  }
+
+  .btn-danger:hover { background: rgba(239,68,68,0.25); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { color: var(--text); border-color: var(--accent); }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  /* RESPONSE BOX */
+  .response-box {
+    margin-top: 16px;
+    background: #060a14;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .response-header {
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .response-status {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .status-code {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .status-2xx { background: rgba(16,185,129,0.2); color: #10b981; }
+  .status-4xx { background: rgba(239,68,68,0.2); color: #ef4444; }
+  .status-5xx { background: rgba(245,158,11,0.2); color: #f59e0b; }
+
+  .response-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .response-body {
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: #94a3b8;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  .response-body::-webkit-scrollbar { width: 6px; }
+  .response-body::-webkit-scrollbar-track { background: transparent; }
+  .response-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* JSON COLORS */
+  .json-key    { color: #7dd3fc; }
+  .json-string { color: #86efac; }
+  .json-number { color: #fca5a5; }
+  .json-bool   { color: #c084fc; }
+  .json-null   { color: #94a3b8; }
+
+  /* LOADING */
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 16px;
+  }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  /* INLINE NOTE */
+  .note {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: rgba(0,212,255,0.05);
+    border: 1px solid rgba(0,212,255,0.1);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    line-height: 1.6;
+  }
+
+  /* TOAST */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast {
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-family: var(--font-mono);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: slideIn 0.3s ease;
+    max-width: 350px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to   { transform: translateX(0);   opacity: 1; }
+  }
+
+  .toast-success { background: #064e3b; color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+  .toast-error   { background: #450a0a; color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+
+  /* RESPUESTAS DINAMICAS */
+  .respuestas-container { margin-top: 14px; }
+
+  .respuesta-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+
+  .respuesta-title {
+    font-size: 11px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+
+  .remove-btn {
+    position: absolute;
+    top: 10px; right: 10px;
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.2);
+    color: #ef4444;
+    border-radius: 6px;
+    padding: 3px 8px;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: var(--font-mono);
+  }
+
+  /* DASHBOARD */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .dash-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dash-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .dash-card.blue::after  { background: var(--accent); }
+  .dash-card.purple::after{ background: var(--accent2); }
+  .dash-card.green::after { background: var(--success); }
+  .dash-card.red::after   { background: var(--error); }
+  .dash-card.orange::after{ background: var(--warning); }
+
+  .dash-icon { font-size: 28px; margin-bottom: 10px; }
+
+  .dash-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .dash-value {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .endpoints-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .table-header {
+    display: grid;
+    grid-template-columns: 80px 1fr 2fr 100px;
+    padding: 12px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .table-row {
+    display: grid;
+    grid-template-columns: 80px 1fr 2fr 100px;
+    padding: 12px 20px;
+    border-bottom: 1px solid rgba(30,45,69,0.5);
+    font-size: 13px;
+    align-items: center;
+    transition: background 0.15s;
+  }
+
+  .table-row:hover { background: var(--surface2); }
+  .table-row:last-child { border-bottom: none; }
+
+  .table-path {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* SCROLLBAR GENERAL */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-title">// API Client</div>
+    <div class="logo-sub">Evaluación Docente UTVT</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">General</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <div class="nav-dot" style="background:#00d4ff"></div> Dashboard
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Recursos</div>
+    <div class="nav-item" onclick="showPage('estudiantes')">
+      <div class="nav-dot" style="background:#10b981"></div> Estudiantes
+    </div>
+    <div class="nav-item" onclick="showPage('docentes')">
+      <div class="nav-dot" style="background:#7c3aed"></div> Docentes
+    </div>
+    <div class="nav-item" onclick="showPage('cuestionarios')">
+      <div class="nav-dot" style="background:#f59e0b"></div> Cuestionarios
+    </div>
+    <div class="nav-item" onclick="showPage('preguntas')">
+      <div class="nav-dot" style="background:#ec4899"></div> Preguntas
+    </div>
+    <div class="nav-item" onclick="showPage('evaluaciones')">
+      <div class="nav-dot" style="background:#ef4444"></div> Evaluaciones
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-indicator">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText" style="font-family:var(--font-mono);font-size:11px;">Conectando...</span>
+    </div>
+    <input class="base-url-input" id="baseUrl"
+           value="http://localhost:8080" placeholder="http://localhost:8080">
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pageTitle">// DASHBOARD</div>
+      <div class="page-subtitle" id="pageSubtitle">Vista general del sistema</div>
+    </div>
+    <button class="btn btn-secondary" onclick="checkHealth()">⟳ Verificar Conexión</button>
+  </div>
+
+  <!-- ══════════ DASHBOARD ══════════ -->
+  <div class="content active" id="page-dashboard">
+    <div class="dashboard-grid">
+      <div class="dash-card blue">
+        <div class="dash-icon">👤</div>
+        <div class="dash-label">Estudiantes</div>
+        <div class="dash-value" id="countEstudiantes">—</div>
+      </div>
+      <div class="dash-card purple">
+        <div class="dash-icon">🎓</div>
+        <div class="dash-label">Docentes</div>
+        <div class="dash-value" id="countDocentes">—</div>
+      </div>
+      <div class="dash-card orange">
+        <div class="dash-icon">📋</div>
+        <div class="dash-label">Cuestionarios</div>
+        <div class="dash-value" id="countCuestionarios">—</div>
+      </div>
+      <div class="dash-card red">
+        <div class="dash-icon">📊</div>
+        <div class="dash-label">Evaluaciones</div>
+        <div class="dash-value" id="countEvaluaciones">—</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">
+        Mapa de Endpoints
+        <span class="section-badge" style="background:rgba(0,212,255,0.1);color:var(--accent);border:1px solid rgba(0,212,255,0.2)">30 TOTAL</span>
+      </div>
+    </div>
+
+    <div class="endpoints-table">
+      <div class="table-header">
+        <span>Método</span><span>Ruta</span><span>Descripción</span><span>Módulo</span>
+      </div>
+      <div id="endpointsTableBody"></div>
+    </div>
+  </div>
+
+  <!-- ══════════ ESTUDIANTES ══════════ -->
+  <div class="content" id="page-estudiantes">
+    <div class="section-header">
+      <div class="section-title">
+        Estudiantes (Evaluadores)
+        <span class="section-badge" style="background:rgba(16,185,129,0.1);color:#10b981;border:1px solid rgba(16,185,129,0.2)">CRUD</span>
+      </div>
+    </div>
+
+    <!-- POST -->
+    <div class="endpoint-card" id="card-est-create">
+      <div class="endpoint-header" onclick="toggleCard('est-create')">
+        <span class="method-badge method-POST">POST</span>
+        <span class="endpoint-path">/api/estudiantes</span>
+        <span class="endpoint-desc">Crear nuevo estudiante</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>Nombre</label><input id="est-nombre" placeholder="Carlos" value="Carlos"></div>
+          <div class="form-group"><label>Apellido</label><input id="est-apellido" placeholder="Ramírez López" value="Ramírez López"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Correo</label><input id="est-correo" placeholder="carlos@utvt.edu.mx" value="carlos.ramirez@utvt.edu.mx"></div>
+          <div class="form-group"><label>Matrícula</label><input id="est-matricula" placeholder="20230001" value="20230001"></div>
+          <div class="form-group"><label>Grupo</label><input id="est-grupo" placeholder="IDGS-84" value="IDGS-84"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="crearEstudiante()">▶ Ejecutar</button>
+          <button class="btn btn-secondary" onclick="clearResponse('est-create-res')">✕ Limpiar</button>
+        </div>
+        <div id="est-create-res"></div>
+      </div>
+    </div>
+
+    <!-- GET ALL -->
+    <div class="endpoint-card" id="card-est-all">
+      <div class="endpoint-header" onclick="toggleCard('est-all')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/estudiantes</span>
+        <span class="endpoint-desc">Obtener todos los estudiantes</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="getAllEstudiantes()">▶ Ejecutar</button>
+        </div>
+        <div id="est-all-res"></div>
+      </div>
+    </div>
+
+    <!-- GET BY ID -->
+    <div class="endpoint-card" id="card-est-id">
+      <div class="endpoint-header" onclick="toggleCard('est-id')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/estudiantes/{id}</span>
+        <span class="endpoint-desc">Obtener estudiante por ID</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="est-id-val" type="number" placeholder="1" value="1"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="getEstudianteById()">▶ Ejecutar</button>
+        </div>
+        <div id="est-id-res"></div>
+      </div>
+    </div>
+
+    <!-- GET BUSCAR -->
+    <div class="endpoint-card" id="card-est-buscar">
+      <div class="endpoint-header" onclick="toggleCard('est-buscar')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/estudiantes/buscar?nombre=</span>
+        <span class="endpoint-desc">Buscar por nombre o apellido</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>Nombre</label><input id="est-buscar-nombre" placeholder="Carlos"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="buscarEstudiante()">▶ Ejecutar</button>
+        </div>
+        <div id="est-buscar-res"></div>
+      </div>
+    </div>
+
+    <!-- GET GRUPO -->
+    <div class="endpoint-card" id="card-est-grupo">
+      <div class="endpoint-header" onclick="toggleCard('est-grupo')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/estudiantes/grupo/{grupo}</span>
+        <span class="endpoint-desc">Estudiantes por grupo</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>Grupo</label><input id="est-grupo-val" placeholder="IDGS-84" value="IDGS-84"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="getEstudiantesPorGrupo()">▶ Ejecutar</button>
+        </div>
+        <div id="est-grupo-res"></div>
+      </div>
+    </div>
+
+    <!-- PUT -->
+    <div class="endpoint-card" id="card-est-update">
+      <div class="endpoint-header" onclick="toggleCard('est-update')">
+        <span class="method-badge method-PUT">PUT</span>
+        <span class="endpoint-path">/api/estudiantes/{id}</span>
+        <span class="endpoint-desc">Actualizar estudiante</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="est-upd-id" type="number" placeholder="1" value="1"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Nombre</label><input id="est-upd-nombre" placeholder="Carlos Alberto"></div>
+          <div class="form-group"><label>Apellido</label><input id="est-upd-apellido" placeholder="Ramírez López"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Correo</label><input id="est-upd-correo" placeholder="carlos@utvt.edu.mx"></div>
+          <div class="form-group"><label>Matrícula</label><input id="est-upd-matricula" placeholder="20230001"></div>
+          <div class="form-group"><label>Grupo</label><input id="est-upd-grupo" placeholder="IDGS-84"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="updateEstudiante()">▶ Ejecutar</button>
+        </div>
+        <div id="est-upd-res"></div>
+      </div>
+    </div>
+
+    <!-- DELETE -->
+    <div class="endpoint-card" id="card-est-delete">
+      <div class="endpoint-header" onclick="toggleCard('est-delete')">
+        <span class="method-badge method-DELETE">DELETE</span>
+        <span class="endpoint-path">/api/estudiantes/{id}</span>
+        <span class="endpoint-desc">Eliminar estudiante</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="est-del-id" type="number" placeholder="1"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-danger" onclick="deleteEstudiante()">🗑 Eliminar</button>
+        </div>
+        <div id="est-del-res"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ DOCENTES ══════════ -->
+  <div class="content" id="page-docentes">
+    <div class="section-header">
+      <div class="section-title">
+        Docentes (Evaluados)
+        <span class="section-badge" style="background:rgba(124,58,237,0.1);color:#a78bfa;border:1px solid rgba(124,58,237,0.2)">CRUD</span>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-doc-create">
+      <div class="endpoint-header" onclick="toggleCard('doc-create')">
+        <span class="method-badge method-POST">POST</span>
+        <span class="endpoint-path">/api/docentes</span>
+        <span class="endpoint-desc">Crear nuevo docente</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>Nombre</label><input id="doc-nombre" value="Jorge"></div>
+          <div class="form-group"><label>Apellido</label><input id="doc-apellido" value="Almeida Montiel"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Correo</label><input id="doc-correo" value="jorge.almeida@utvt.edu.mx"></div>
+          <div class="form-group"><label>Núm. Empleado</label><input id="doc-empleado" value="EMP-001"></div>
+          <div class="form-group"><label>Materia</label><input id="doc-materia" value="Desarrollo Web Profesional"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="crearDocente()">▶ Ejecutar</button>
+        </div>
+        <div id="doc-create-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-doc-all">
+      <div class="endpoint-header" onclick="toggleCard('doc-all')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/docentes</span>
+        <span class="endpoint-desc">Obtener todos los docentes</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="btn-row"><button class="btn btn-primary" onclick="getAllDocentes()">▶ Ejecutar</button></div>
+        <div id="doc-all-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-doc-id">
+      <div class="endpoint-header" onclick="toggleCard('doc-id')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/docentes/{id}</span>
+        <span class="endpoint-desc">Obtener docente por ID</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="doc-id-val" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="getDocenteById()">▶ Ejecutar</button></div>
+        <div id="doc-id-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-doc-promedio">
+      <div class="endpoint-header" onclick="toggleCard('doc-promedio')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/docentes/{id}/promedio</span>
+        <span class="endpoint-desc">Promedio de evaluaciones del docente</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID Docente</label><input id="doc-prom-id" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="getPromedioDocente()">▶ Ejecutar</button></div>
+        <div id="doc-prom-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-doc-update">
+      <div class="endpoint-header" onclick="toggleCard('doc-update')">
+        <span class="method-badge method-PUT">PUT</span>
+        <span class="endpoint-path">/api/docentes/{id}</span>
+        <span class="endpoint-desc">Actualizar docente</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="doc-upd-id" type="number" value="1"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Nombre</label><input id="doc-upd-nombre"></div>
+          <div class="form-group"><label>Apellido</label><input id="doc-upd-apellido"></div>
+          <div class="form-group"><label>Correo</label><input id="doc-upd-correo"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Núm. Empleado</label><input id="doc-upd-empleado"></div>
+          <div class="form-group"><label>Materia</label><input id="doc-upd-materia"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="updateDocente()">▶ Ejecutar</button></div>
+        <div id="doc-upd-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-doc-delete">
+      <div class="endpoint-header" onclick="toggleCard('doc-delete')">
+        <span class="method-badge method-DELETE">DELETE</span>
+        <span class="endpoint-path">/api/docentes/{id}</span>
+        <span class="endpoint-desc">Eliminar docente</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="doc-del-id" type="number"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-danger" onclick="deleteDocente()">🗑 Eliminar</button></div>
+        <div id="doc-del-res"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ CUESTIONARIOS ══════════ -->
+  <div class="content" id="page-cuestionarios">
+    <div class="section-header">
+      <div class="section-title">
+        Cuestionarios de Desempeño
+        <span class="section-badge" style="background:rgba(245,158,11,0.1);color:#f59e0b;border:1px solid rgba(245,158,11,0.2)">CRUD</span>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-cues-create">
+      <div class="endpoint-header" onclick="toggleCard('cues-create')">
+        <span class="method-badge method-POST">POST</span>
+        <span class="endpoint-path">/api/cuestionarios</span>
+        <span class="endpoint-desc">Crear cuestionario con preguntas (mín. 3)</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Título</label>
+            <input id="cues-titulo" value="Cuestionario de Desempeño Académico 2024">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Descripción</label>
+            <input id="cues-desc" value="Evaluación del desempeño docente cuatrimestre 2024">
+          </div>
+        </div>
+
+        <div class="note">
+          📌 Usa el campo JSON para enviar las preguntas directamente. Mínimo 3 requeridas.
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Preguntas (JSON Array)</label>
+            <textarea id="cues-preguntas">[
+  {"textoPregunta":"¿El docente explica los temas con claridad?","tipoPregunta":"ESCALA","opcionesRespuesta":null,"puntajeMaximo":5,"orden":1},
+  {"textoPregunta":"¿El docente fomenta la participación en clase?","tipoPregunta":"ESCALA","opcionesRespuesta":null,"puntajeMaximo":5,"orden":2},
+  {"textoPregunta":"¿El docente cumple con el horario?","tipoPregunta":"OPCION_MULTIPLE","opcionesRespuesta":"Nunca,A veces,Frecuentemente,Siempre","puntajeMaximo":4,"orden":3},
+  {"textoPregunta":"¿El docente usa recursos didácticos adecuados?","tipoPregunta":"OPCION_MULTIPLE","opcionesRespuesta":"Nunca,A veces,Frecuentemente,Siempre","puntajeMaximo":4,"orden":4}
+]</textarea>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="crearCuestionario()">▶ Ejecutar</button>
+        </div>
+        <div id="cues-create-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-cues-all">
+      <div class="endpoint-header" onclick="toggleCard('cues-all')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/cuestionarios</span>
+        <span class="endpoint-desc">Obtener todos los cuestionarios</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="btn-row"><button class="btn btn-primary" onclick="getAllCuestionarios()">▶ Ejecutar</button></div>
+        <div id="cues-all-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-cues-activos">
+      <div class="endpoint-header" onclick="toggleCard('cues-activos')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/cuestionarios/activos</span>
+        <span class="endpoint-desc">Solo cuestionarios activos</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="btn-row"><button class="btn btn-primary" onclick="getCuestionariosActivos()">▶ Ejecutar</button></div>
+        <div id="cues-activos-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-cues-id">
+      <div class="endpoint-header" onclick="toggleCard('cues-id')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/cuestionarios/{id}</span>
+        <span class="endpoint-desc">Obtener cuestionario por ID</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="cues-id-val" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="getCuestionarioById()">▶ Ejecutar</button></div>
+        <div id="cues-id-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-cues-estado">
+      <div class="endpoint-header" onclick="toggleCard('cues-estado')">
+        <span class="method-badge method-PATCH">PATCH</span>
+        <span class="endpoint-path">/api/cuestionarios/{id}/estado</span>
+        <span class="endpoint-desc">Activar / Desactivar cuestionario</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="cues-estado-id" type="number" value="1"></div>
+          <div class="form-group">
+            <label>Estado</label>
+            <select id="cues-estado-val">
+              <option value="true">Activar (true)</option>
+              <option value="false">Desactivar (false)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="cambiarEstadoCuestionario()">▶ Ejecutar</button></div>
+        <div id="cues-estado-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-cues-delete">
+      <div class="endpoint-header" onclick="toggleCard('cues-delete')">
+        <span class="method-badge method-DELETE">DELETE</span>
+        <span class="endpoint-path">/api/cuestionarios/{id}</span>
+        <span class="endpoint-desc">Eliminar cuestionario</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="cues-del-id" type="number"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-danger" onclick="deleteCuestionario()">🗑 Eliminar</button></div>
+        <div id="cues-del-res"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ PREGUNTAS ══════════ -->
+  <div class="content" id="page-preguntas">
+    <div class="section-header">
+      <div class="section-title">
+        Preguntas del Cuestionario
+        <span class="section-badge" style="background:rgba(236,72,153,0.1);color:#f472b6;border:1px solid rgba(236,72,153,0.2)">CRUD</span>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-preg-create">
+      <div class="endpoint-header" onclick="toggleCard('preg-create')">
+        <span class="method-badge method-POST">POST</span>
+        <span class="endpoint-path">/api/preguntas/cuestionario/{id}</span>
+        <span class="endpoint-desc">Agregar pregunta a un cuestionario</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID Cuestionario</label><input id="preg-cues-id" type="number" value="1"></div>
+          <div class="form-group">
+            <label>Tipo</label>
+            <select id="preg-tipo">
+              <option value="ESCALA">ESCALA</option>
+              <option value="OPCION_MULTIPLE">OPCION_MULTIPLE</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Texto de la Pregunta</label>
+            <input id="preg-texto" value="¿El docente atiende dudas fuera del aula?">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Opciones (separadas por coma)</label><input id="preg-opciones" placeholder="Nunca,A veces,Siempre"></div>
+          <div class="form-group"><label>Puntaje Máximo</label><input id="preg-puntaje" type="number" value="5" min="1" max="10"></div>
+          <div class="form-group"><label>Orden</label><input id="preg-orden" type="number" value="5" min="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="crearPregunta()">▶ Ejecutar</button></div>
+        <div id="preg-create-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-preg-bycues">
+      <div class="endpoint-header" onclick="toggleCard('preg-bycues')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/preguntas/cuestionario/{id}</span>
+        <span class="endpoint-desc">Preguntas de un cuestionario ordenadas</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID Cuestionario</label><input id="preg-list-id" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="getPreguntasPorCuestionario()">▶ Ejecutar</button></div>
+        <div id="preg-list-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-preg-id">
+      <div class="endpoint-header" onclick="toggleCard('preg-id')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/preguntas/{id}</span>
+        <span class="endpoint-desc">Obtener pregunta por ID</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID Pregunta</label><input id="preg-id-val" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="getPreguntaById()">▶ Ejecutar</button></div>
+        <div id="preg-id-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-preg-update">
+      <div class="endpoint-header" onclick="toggleCard('preg-update')">
+        <span class="method-badge method-PUT">PUT</span>
+        <span class="endpoint-path">/api/preguntas/{id}</span>
+        <span class="endpoint-desc">Actualizar pregunta</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID Pregunta</label><input id="preg-upd-id" type="number" value="1"></div>
+          <div class="form-group">
+            <label>Tipo</label>
+            <select id="preg-upd-tipo">
+              <option value="ESCALA">ESCALA</option>
+              <option value="OPCION_MULTIPLE">OPCION_MULTIPLE</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Nuevo Texto</label>
+            <input id="preg-upd-texto" value="¿El docente explica con claridad y ejemplos prácticos?">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Opciones</label><input id="preg-upd-opciones"></div>
+          <div class="form-group"><label>Puntaje Máximo</label><input id="preg-upd-puntaje" type="number" value="5"></div>
+          <div class="form-group"><label>Orden</label><input id="preg-upd-orden" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="updatePregunta()">▶ Ejecutar</button></div>
+        <div id="preg-upd-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-preg-delete">
+      <div class="endpoint-header" onclick="toggleCard('preg-delete')">
+        <span class="method-badge method-DELETE">DELETE</span>
+        <span class="endpoint-path">/api/preguntas/{id}</span>
+        <span class="endpoint-desc">Eliminar pregunta (mín. 3 deben quedar)</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="preg-del-id" type="number"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-danger" onclick="deletePregunta()">🗑 Eliminar</button></div>
+        <div id="preg-del-res"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ EVALUACIONES ══════════ -->
+  <div class="content" id="page-evaluaciones">
+    <div class="section-header">
+      <div class="section-title">
+        Evaluaciones de Desempeño
+        <span class="section-badge" style="background:rgba(239,68,68,0.1);color:#ef4444;border:1px solid rgba(239,68,68,0.2)">CORE</span>
+      </div>
+    </div>
+
+    <!-- POST EVALUACION - CARD PRINCIPAL -->
+    <div class="endpoint-card" id="card-eval-create">
+      <div class="endpoint-header" onclick="toggleCard('eval-create')">
+        <span class="method-badge method-POST">POST</span>
+        <span class="endpoint-path">/api/evaluaciones</span>
+        <span class="endpoint-desc">⭐ Crear evaluación y calcular puntaje final</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID Estudiante</label><input id="eval-est-id" type="number" value="1"></div>
+          <div class="form-group"><label>ID Docente</label><input id="eval-doc-id" type="number" value="1"></div>
+          <div class="form-group"><label>ID Cuestionario</label><input id="eval-cues-id" type="number" value="1"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Comentario General (mín. 10 caracteres)</label>
+            <textarea id="eval-comentario" style="min-height:70px">El docente tiene excelente dominio del tema y explica con claridad. Se recomienda mejorar la puntualidad.</textarea>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);letter-spacing:1px">RESPUESTAS POR PREGUNTA</div>
+          <button class="btn btn-secondary" onclick="addRespuesta()" style="padding:6px 14px;font-size:11px">+ Agregar Respuesta</button>
+        </div>
+
+        <div class="respuestas-container" id="respuestas-container">
+          <!-- Se generan dinámicamente -->
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="crearEvaluacion()">▶ Crear Evaluación</button>
+          <button class="btn btn-secondary" onclick="cargarRespuestasEjemplo()">📋 Cargar Ejemplo</button>
+        </div>
+        <div id="eval-create-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-eval-all">
+      <div class="endpoint-header" onclick="toggleCard('eval-all')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/evaluaciones</span>
+        <span class="endpoint-desc">Obtener todas las evaluaciones</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="btn-row"><button class="btn btn-primary" onclick="getAllEvaluaciones()">▶ Ejecutar</button></div>
+        <div id="eval-all-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-eval-id">
+      <div class="endpoint-header" onclick="toggleCard('eval-id')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/evaluaciones/{id}</span>
+        <span class="endpoint-desc">Obtener evaluación por ID</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="eval-id-val" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="getEvaluacionById()">▶ Ejecutar</button></div>
+        <div id="eval-id-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-eval-byest">
+      <div class="endpoint-header" onclick="toggleCard('eval-byest')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/evaluaciones/estudiante/{id}</span>
+        <span class="endpoint-desc">Evaluaciones de un estudiante</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID Estudiante</label><input id="eval-byest-id" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="getEvaluacionesPorEstudiante()">▶ Ejecutar</button></div>
+        <div id="eval-byest-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-eval-bydoc">
+      <div class="endpoint-header" onclick="toggleCard('eval-bydoc')">
+        <span class="method-badge method-GET">GET</span>
+        <span class="endpoint-path">/api/evaluaciones/docente/{id}</span>
+        <span class="endpoint-desc">Evaluaciones recibidas por un docente</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID Docente</label><input id="eval-bydoc-id" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" onclick="getEvaluacionesPorDocente()">▶ Ejecutar</button></div>
+        <div id="eval-bydoc-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-eval-cancelar">
+      <div class="endpoint-header" onclick="toggleCard('eval-cancelar')">
+        <span class="method-badge method-PATCH">PATCH</span>
+        <span class="endpoint-path">/api/evaluaciones/{id}/cancelar</span>
+        <span class="endpoint-desc">Cancelar una evaluación</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID Evaluación</label><input id="eval-cancel-id" type="number" value="1"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-danger" onclick="cancelarEvaluacion()">⊘ Cancelar</button></div>
+        <div id="eval-cancel-res"></div>
+      </div>
+    </div>
+
+    <div class="endpoint-card" id="card-eval-delete">
+      <div class="endpoint-header" onclick="toggleCard('eval-delete')">
+        <span class="method-badge method-DELETE">DELETE</span>
+        <span class="endpoint-path">/api/evaluaciones/{id}</span>
+        <span class="endpoint-desc">Eliminar evaluación</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input id="eval-del-id" type="number"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-danger" onclick="deleteEvaluacion()">🗑 Eliminar</button></div>
+        <div id="eval-del-res"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ══════════════════════════════════════════
+// UTILIDADES BASE
+// ══════════════════════════════════════════
+
+const getBase = () => document.getElementById('baseUrl').value.replace(/\/$/, '');
+
+let respuestaCount = 0;
+
+async function apiCall(method, path, body, responseContainerId) {
+  const container = document.getElementById(responseContainerId);
+  const url = getBase() + path;
+  const start = Date.now();
+
+  container.innerHTML = `<div class="loading"><div class="spinner"></div> Ejecutando ${method} ${path}...</div>`;
+
+  try {
+    const opts = {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+    };
+    if (body) opts.body = JSON.stringify(body);
+
+    const res = await fetch(url, opts);
+    const elapsed = Date.now() - start;
+    let data;
+
+    try { data = await res.json(); }
+    catch { data = res.status === 204 ? '204 No Content' : 'Sin cuerpo de respuesta'; }
+
+    const statusClass = res.status < 300 ? 'status-2xx' : res.status < 500 ? 'status-4xx' : 'status-5xx';
+
+    container.innerHTML = `
+      <div class="response-box">
+        <div class="response-header">
+          <div class="response-status">
+            <span class="status-code ${statusClass}">${res.status} ${res.statusText}</span>
+            <span>${method} ${path}</span>
+          </div>
+          <div class="response-time">⏱ ${elapsed}ms</div>
+        </div>
+        <div class="response-body">${syntaxHighlight(data)}</div>
+      </div>`;
+
+    if (res.ok) {
+      showToast(`✓ ${res.status} ${res.statusText}`, 'success');
+      refreshCounts();
+    } else {
+      showToast(`✗ ${res.status} ${res.statusText}`, 'error');
+    }
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="response-box">
+        <div class="response-header">
+          <div class="response-status">
+            <span class="status-code status-5xx">ERROR</span>
+            <span>No se pudo conectar</span>
+          </div>
+        </div>
+        <div class="response-body" style="color:#ef4444">
+❌ No se pudo conectar a: ${url}
+
+Verifica que:
+  1. La aplicación Spring Boot está corriendo
+  2. El puerto es correcto (${getBase()})
+  3. No hay bloqueo de CORS
+
+Error: ${err.message}</div>
+      </div>`;
+    showToast('✗ Error de conexión', 'error');
+  }
+}
+
+function syntaxHighlight(json) {
+  if (typeof json === 'string') return escHtml(json);
+  const str = JSON.stringify(json, null, 2);
+  return escHtml(str)
+    .replace(/"([^"]+)":/g, '<span class="json-key">"$1"</span>:')
+    .replace(/: "([^"]*)"/g, ': <span class="json-string">"$1"</span>')
+    .replace(/: (\d+\.?\d*)/g, ': <span class="json-number">$1</span>')
+    .replace(/: (true|false)/g, ': <span class="json-bool">$1</span>')
+    .replace(/: (null)/g, ': <span class="json-null">$1</span>');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function clearResponse(id) { document.getElementById(id).innerHTML = ''; }
+
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.innerHTML = `<span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)';
+    t.style.transition='all 0.3s'; setTimeout(()=>t.remove(),300); }, 3000);
+}
+
+// ══════════════════════════════════════════
+// NAVEGACIÓN
+// ══════════════════════════════════════════
+
+const pageTitles = {
+  dashboard:     ['// DASHBOARD', 'Vista general del sistema'],
+  estudiantes:   ['// ESTUDIANTES', 'CRUD completo · Evaluadores'],
+  docentes:      ['// DOCENTES',    'CRUD completo · Evaluados'],
+  cuestionarios: ['// CUESTIONARIOS','CRUD completo · Instrumentos de evaluación'],
+  preguntas:     ['// PREGUNTAS',   'CRUD completo · Preguntas del cuestionario'],
+  evaluaciones:  ['// EVALUACIONES','CRUD completo · Registro y puntaje final'],
+};
+
+function showPage(page) {
+  document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.trim().toLowerCase().includes(page === 'dashboard' ? 'dashboard' : page.slice(0,-1)))
+      n.classList.add('active');
+  });
+  const [title, sub] = pageTitles[page] || ['// PAGE', ''];
+  document.getElementById('pageTitle').textContent = title;
+  document.getElementById('pageSubtitle').textContent = sub;
+}
+
+function toggleCard(id) {
+  document.getElementById('card-' + id).classList.toggle('open');
+}
+
+// ══════════════════════════════════════════
+// HEALTH CHECK
+// ══════════════════════════════════════════
+
+async function checkHealth() {
+  const dot  = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  try {
+    const r = await fetch(getBase() + '/api/estudiantes', { signal: AbortSignal.timeout(3000) });
+    dot.style.background  = r.ok ? 'var(--success)' : 'var(--warning)';
+    text.textContent = r.ok ? 'Conectado ✓' : 'Respuesta ' + r.status;
+    showToast(r.ok ? '✓ API conectada' : '⚠ API respondió ' + r.status, r.ok ? 'success' : 'error');
+  } catch {
+    dot.style.background = 'var(--error)';
+    text.textContent = 'Sin conexión';
+    showToast('✗ No hay conexión con la API', 'error');
+  }
+}
+
+async function refreshCounts() {
+  const endpoints = [
+    ['estudiantes',   'countEstudiantes'],
+    ['docentes',      'countDocentes'],
+    ['cuestionarios', 'countCuestionarios'],
+    ['evaluaciones',  'countEvaluaciones'],
+  ];
+  for (const [res, el] of endpoints) {
+    try {
+      const r = await fetch(getBase() + '/api/' + res);
+      if (r.ok) {
+        const d = await r.json();
+        document.getElementById(el).textContent = Array.isArray(d) ? d.length : '—';
+      }
+    } catch { document.getElementById(el).textContent = '—'; }
+  }
+}
+
+// ══════════════════════════════════════════
+// DASHBOARD TABLE
+// ══════════════════════════════════════════
+
+const allEndpoints = [
+  ['POST','GET','GET','GET','GET','PUT','DELETE'].map((m,i)=>null),
+];
+
+const endpointList = [
+  {m:'POST',   p:'/api/estudiantes',                  d:'Crear estudiante',                mod:'Estudiantes'},
+  {m:'GET',    p:'/api/estudiantes',                  d:'Listar todos',                    mod:'Estudiantes'},
+  {m:'GET',    p:'/api/estudiantes/{id}',             d:'Obtener por ID',                  mod:'Estudiantes'},
+  {m:'GET',    p:'/api/estudiantes/buscar',           d:'Buscar por nombre',               mod:'Estudiantes'},
+  {m:'GET',    p:'/api/estudiantes/grupo/{grupo}',    d:'Filtrar por grupo',               mod:'Estudiantes'},
+  {m:'PUT',    p:'/api/estudiantes/{id}',             d:'Actualizar',                      mod:'Estudiantes'},
+  {m:'DELETE', p:'/api/estudiantes/{id}',             d:'Eliminar',                        mod:'Estudiantes'},
+  {m:'POST',   p:'/api/docentes',                     d:'Crear docente',                   mod:'Docentes'},
+  {m:'GET',    p:'/api/docentes',                     d:'Listar todos',                    mod:'Docentes'},
+  {m:'GET',    p:'/api/docentes/{id}',                d:'Obtener por ID',                  mod:'Docentes'},
+  {m:'GET',    p:'/api/docentes/buscar',              d:'Buscar por nombre',               mod:'Docentes'},
+  {m:'GET',    p:'/api/docentes/materia',             d:'Filtrar por materia',             mod:'Docentes'},
+  {m:'GET',    p:'/api/docentes/{id}/promedio',       d:'Promedio de evaluaciones',        mod:'Docentes'},
+  {m:'PUT',    p:'/api/docentes/{id}',                d:'Actualizar',                      mod:'Docentes'},
+  {m:'DELETE', p:'/api/docentes/{id}',                d:'Eliminar',                        mod:'Docentes'},
+  {m:'POST',   p:'/api/cuestionarios',                d:'Crear con preguntas',             mod:'Cuestionarios'},
+  {m:'GET',    p:'/api/cuestionarios',                d:'Listar todos',                    mod:'Cuestionarios'},
+  {m:'GET',    p:'/api/cuestionarios/activos',        d:'Solo activos',                    mod:'Cuestionarios'},
+  {m:'GET',    p:'/api/cuestionarios/{id}',           d:'Obtener por ID',                  mod:'Cuestionarios'},
+  {m:'PUT',    p:'/api/cuestionarios/{id}',           d:'Actualizar',                      mod:'Cuestionarios'},
+  {m:'PATCH',  p:'/api/cuestionarios/{id}/estado',    d:'Activar / Desactivar',            mod:'Cuestionarios'},
+  {m:'DELETE', p:'/api/cuestionarios/{id}',           d:'Eliminar',                        mod:'Cuestionarios'},
+  {m:'POST',   p:'/api/preguntas/cuestionario/{id}',  d:'Agregar pregunta',                mod:'Preguntas'},
+  {m:'GET',    p:'/api/preguntas/{id}',               d:'Obtener por ID',                  mod:'Preguntas'},
+  {m:'GET',    p:'/api/preguntas/cuestionario/{id}',  d:'Por cuestionario (ordenadas)',     mod:'Preguntas'},
+  {m:'PUT',    p:'/api/preguntas/{id}',               d:'Actualizar',                      mod:'Preguntas'},
+  {m:'DELETE', p:'/api/preguntas/{id}',               d:'Eliminar (mín. 3 quedan)',        mod:'Preguntas'},
+  {m:'POST',   p:'/api/evaluaciones',                 d:'⭐ Crear + calcular puntaje',     mod:'Evaluaciones'},
+  {m:'GET',    p:'/api/evaluaciones',                 d:'Listar todas',                    mod:'Evaluaciones'},
+  {m:'GET',    p:'/api/evaluaciones/{id}',            d:'Obtener por ID',                  mod:'Evaluaciones'},
+  {m:'GET',    p:'/api/evaluaciones/estudiante/{id}', d:'Por estudiante',                  mod:'Evaluaciones'},
+  {m:'GET',    p:'/api/evaluaciones/docente/{id}',    d:'Por docente',                     mod:'Evaluaciones'},
+  {m:'PATCH',  p:'/api/evaluaciones/{id}/cancelar',   d:'Cancelar',                        mod:'Evaluaciones'},
+  {m:'DELETE', p:'/api/evaluaciones/{id}',            d:'Eliminar',                        mod:'Evaluaciones'},
+];
+
+function buildTable() {
+  const body = document.getElementById('endpointsTableBody');
+  body.innerHTML = endpointList.map(e => `
+    <div class="table-row">
+      <span><span class="method-badge method-${e.m}" style="font-size:10px;padding:3px 8px">${e.m}</span></span>
+      <span class="table-path">${e.p}</span>
+      <span style="font-size:13px;color:var(--text-muted)">${e.d}</span>
+      <span style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono)">${e.mod}</span>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+// ESTUDIANTES
+// ══════════════════════════════════════════
+
+const crearEstudiante = () => apiCall('POST', '/api/estudiantes', {
+  nombre:    v('est-nombre'), apellido: v('est-apellido'),
+  correo:    v('est-correo'), matricula: v('est-matricula'),
+  grupo:     v('est-grupo')
+}, 'est-create-res');
+
+const getAllEstudiantes  = () => apiCall('GET',    '/api/estudiantes',                      null, 'est-all-res');
+const getEstudianteById = () => apiCall('GET',    `/api/estudiantes/${v('est-id-val')}`,   null, 'est-id-res');
+const buscarEstudiante  = () => apiCall('GET',    `/api/estudiantes/buscar?nombre=${v('est-buscar-nombre')}`, null, 'est-buscar-res');
+const getEstudiantesPorGrupo = () => apiCall('GET', `/api/estudiantes/grupo/${v('est-grupo-val')}`, null, 'est-grupo-res');
+
+const updateEstudiante = () => apiCall('PUT', `/api/estudiantes/${v('est-upd-id')}`, {
+  nombre: v('est-upd-nombre'), apellido: v('est-upd-apellido'),
+  correo: v('est-upd-correo'), matricula: v('est-upd-matricula'),
+  grupo:  v('est-upd-grupo')
+}, 'est-upd-res');
+
+const deleteEstudiante = () => apiCall('DELETE', `/api/estudiantes/${v('est-del-id')}`, null, 'est-del-res');
+
+// ══════════════════════════════════════════
+// DOCENTES
+// ══════════════════════════════════════════
+
+const crearDocente = () => apiCall('POST', '/api/docentes', {
+  nombre: v('doc-nombre'), apellido: v('doc-apellido'),
+  correo: v('doc-correo'), numeroEmpleado: v('doc-empleado'),
+  materia: v('doc-materia')
+}, 'doc-create-res');
+
+const getAllDocentes    = () => apiCall('GET', '/api/docentes',                     null, 'doc-all-res');
+const getDocenteById   = () => apiCall('GET', `/api/docentes/${v('doc-id-val')}`,  null, 'doc-id-res');
+const getPromedioDocente = () => apiCall('GET', `/api/docentes/${v('doc-prom-id')}/promedio`, null, 'doc-prom-res');
+
+const updateDocente = () => apiCall('PUT', `/api/docentes/${v('doc-upd-id')}`, {
+  nombre: v('doc-upd-nombre'), apellido: v('doc-upd-apellido'),
+  correo: v('doc-upd-correo'), numeroEmpleado: v('doc-upd-empleado'),
+  materia: v('doc-upd-materia')
+}, 'doc-upd-res');
+
+const deleteDocente = () => apiCall('DELETE', `/api/docentes/${v('doc-del-id')}`, null, 'doc-del-res');
+
+// ══════════════════════════════════════════
+// CUESTIONARIOS
+// ══════════════════════════════════════════
+
+function crearCuestionario() {
+  let preguntas;
+  try { preguntas = JSON.parse(v('cues-preguntas')); }
+  catch { showToast('✗ JSON de preguntas inválido', 'error'); return; }
+  apiCall('POST', '/api/cuestionarios', {
+    titulo: v('cues-titulo'), descripcion: v('cues-desc'), preguntas
+  }, 'cues-create-res');
+}
+
+const getAllCuestionarios     = () => apiCall('GET',   '/api/cuestionarios',                        null, 'cues-all-res');
+const getCuestionariosActivos = () => apiCall('GET',   '/api/cuestionarios/activos',                null, 'cues-activos-res');
+const getCuestionarioById     = () => apiCall('GET',   `/api/cuestionarios/${v('cues-id-val')}`,    null, 'cues-id-res');
+const cambiarEstadoCuestionario = () => apiCall('PATCH', `/api/cuestionarios/${v('cues-estado-id')}/estado?activo=${v('cues-estado-val')}`, null, 'cues-estado-res');
+const deleteCuestionario      = () => apiCall('DELETE',`/api/cuestionarios/${v('cues-del-id')}`,    null, 'cues-del-res');
+
+// ══════════════════════════════════════════
+// PREGUNTAS
+// ══════════════════════════════════════════
+
+const crearPregunta = () => apiCall('POST', `/api/preguntas/cuestionario/${v('preg-cues-id')}`, {
+  textoPregunta: v('preg-texto'), tipoPregunta: v('preg-tipo'),
+  opcionesRespuesta: v('preg-opciones') || null,
+  puntajeMaximo: parseInt(v('preg-puntaje')), orden: parseInt(v('preg-orden'))
+}, 'preg-create-res');
+
+const getPreguntasPorCuestionario = () => apiCall('GET', `/api/preguntas/cuestionario/${v('preg-list-id')}`, null, 'preg-list-res');
+const getPreguntaById = () => apiCall('GET', `/api/preguntas/${v('preg-id-val')}`, null, 'preg-id-res');
+
+const updatePregunta = () => apiCall('PUT', `/api/preguntas/${v('preg-upd-id')}`, {
+  textoPregunta: v('preg-upd-texto'), tipoPregunta: v('preg-upd-tipo'),
+  opcionesRespuesta: v('preg-upd-opciones') || null,
+  puntajeMaximo: parseInt(v('preg-upd-puntaje')), orden: parseInt(v('preg-upd-orden'))
+}, 'preg-upd-res');
+
+const deletePregunta = () => apiCall('DELETE', `/api/preguntas/${v('preg-del-id')}`, null, 'preg-del-res');
+
+// ══════════════════════════════════════════
+// EVALUACIONES
+// ══════════════════════════════════════════
+
+let respuestasItems = [];
+
+function addRespuesta(preguntaId='', valorRespuesta='', puntajeObtenido='') {
+  const idx = respuestaCount++;
+  respuestasItems.push(idx);
+  const c = document.getElementById('respuestas-container');
+  const div = document.createElement('div');
+  div.className = 'respuesta-item';
+  div.id = `resp-item-${idx}`;
+  div.innerHTML = `
+    <div class="respuesta-title">RESPUESTA #${idx+1}</div>
+    <button class="remove-btn" onclick="removeRespuesta(${idx})">✕</button>
+    <div class="form-row">
+      <div class="form-group">
+        <label>ID Pregunta</label>
+        <input id="resp-preg-${idx}" type="number" value="${preguntaId}" placeholder="1">
+      </div>
+      <div class="form-group">
+        <label>Valor Respuesta</label>
+        <input id="resp-valor-${idx}" value="${valorRespuesta}" placeholder="5 o Siempre">
+      </div>
+      <div class="form-group">
+        <label>Puntaje Obtenido</label>
+        <input id="resp-puntaje-${idx}" type="number" value="${puntajeObtenido}" placeholder="5" min="0" max="10">
+      </div>
+    </div>`;
+  c.appendChild(div);
+}
+
+function removeRespuesta(idx) {
+  document.getElementById(`resp-item-${idx}`)?.remove();
+  respuestasItems = respuestasItems.filter(i => i !== idx);
+}
+
+function cargarRespuestasEjemplo() {
+  document.getElementById('respuestas-container').innerHTML = '';
+  respuestasItems = [];
+  respuestaCount = 0;
+  addRespuesta(1, '5', 5);
+  addRespuesta(2, '4', 4);
+  addRespuesta(3, 'Frecuentemente', 3);
+  addRespuesta(4, 'Siempre', 4);
+  showToast('✓ Respuestas de ejemplo cargadas', 'success');
+}
+
+function crearEvaluacion() {
+  const respuestas = respuestasItems
+    .filter(idx => document.getElementById(`resp-item-${idx}`))
+    .map(idx => ({
+      preguntaId:     parseInt(v(`resp-preg-${idx}`)),
+      valorRespuesta: v(`resp-valor-${idx}`),
+      puntajeObtenido: parseInt(v(`resp-puntaje-${idx}`))
+    }))
+    .filter(r => !isNaN(r.preguntaId));
+
+  if (respuestas.length === 0) {
+    showToast('✗ Agrega al menos una respuesta', 'error'); return;
+  }
+
+  apiCall('POST', '/api/evaluaciones', {
+    estudianteId:     parseInt(v('eval-est-id')),
+    docenteId:        parseInt(v('eval-doc-id')),
+    cuestionarioId:   parseInt(v('eval-cues-id')),
+    comentarioGeneral: v('eval-comentario'),
+    respuestas
+  }, 'eval-create-res');
+}
+
+const getAllEvaluaciones             = () => apiCall('GET',   '/api/evaluaciones',                                null, 'eval-all-res');
+const getEvaluacionById             = () => apiCall('GET',   `/api/evaluaciones/${v('eval-id-val')}`,            null, 'eval-id-res');
+const getEvaluacionesPorEstudiante  = () => apiCall('GET',   `/api/evaluaciones/estudiante/${v('eval-byest-id')}`, null, 'eval-byest-res');
+const getEvaluacionesPorDocente     = () => apiCall('GET',   `/api/evaluaciones/docente/${v('eval-bydoc-id')}`,  null, 'eval-bydoc-res');
+const cancelarEvaluacion            = () => apiCall('PATCH', `/api/evaluaciones/${v('eval-cancel-id')}/cancelar`, null, 'eval-cancel-res');
+const deleteEvaluacion              = () => apiCall('DELETE',`/api/evaluaciones/${v('eval-del-id')}`,            null, 'eval-del-res');
+
+// ══════════════════════════════════════════
+// HELPER
+// ══════════════════════════════════════════
+
+const v = id => (document.getElementById(id)?.value || '').trim();
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+
+buildTable();
+refreshCounts();
+checkHealth();
+
+// Abrir primer card de evaluaciones por defecto
+setTimeout(() => cargarRespuestasEjemplo(), 100);
+</script>
+</body>
+</html>
